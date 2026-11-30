@@ -50,7 +50,7 @@ light and floor-cape folds, pants cel shading are drawn procedurally at 2x;
 Gryphon is rasterised directly at 2x; trails and effects use a bilinear ramp field
 (RAMP_LEVELS steps) inside a label-magnified silhouette.
 S+U "Haki release" bitmaps 441 / 443 are traced from the user's reference model sheet
-(" Shanks/샹크스 모델링2.png", front view, cape spread) with hand-coded fixes and a
+("refs/Shanks/샹크스 모델링2.png", front view, cape spread) with hand-coded fixes and a
 hand-pixelled head (draw_haki_pose).
 """
 from __future__ import annotations
@@ -1900,7 +1900,7 @@ def render2x(PL, dyn, tfield, geo, specs, sword_hand, heads, hair_new):
 # 441 and 443 alternate at depth 27 (shapes 442 / 444, 超必杀1 frames 863-888)
 # while the Conqueror's Haki dome bursts around him: Shanks planted facing front,
 # the black cape blown out to both sides, Gryphon held low in his right hand.
-# The body is traced from the user's reference (" Shanks/샹크스 모델링2.png": front
+# The body is traced from the user's reference ("refs/Shanks/샹크스 모델링2.png": front
 # view, cape spread, same pose apart from the sword arm):
 #   * its 34-colour palette is mapped to materials + tone values (HK_IDX), the
 #     checker background is flood-filled away, outlines go to the nearest material;
@@ -1920,7 +1920,7 @@ def render2x(PL, dyn, tfield, geo, specs, sword_hand, heads, hair_new):
 # 443's shape sits 2.7 px right of 441's: its canvas origin is compensated (dx) so
 # the figure (feet) stays in place; the residual (offset_err, 0.2 2x px per frame) comes
 # from the 2x grid.
-HK_REF = ROOT.parent.parent / " Shanks" / "샹크스 모델링2.png"
+HK_REF = ROOT.parent.parent / "refs" / "Shanks" / "샹크스 모델링2.png"
 HAKI_POSE = {441: dict(phase=0, dx=0.0), 443: dict(phase=1, dx=-2.7)}
 HAKI_CX = 22.6                     # body centre line (between the feet), 441 canvas x (1x px)
 HK_S = 0.2652                      # 2x px per reference px (figure 124 2x px tall, head 17: 1/7.3)

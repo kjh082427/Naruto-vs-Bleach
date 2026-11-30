@@ -355,7 +355,7 @@ def compose(swf, spec, lists):
             current = {d: (sw.get(c, c), seg.renames.get(n, n))
                        for d, (c, n) in visible(states[b - 1], seg.drop).items()}
         for ov in seg.overlays:  # extra objects on this segment's frames
-            char = fx[ov.fx] if ov.fx else ov.char
+            char = fx.get(ov.fx) if ov.fx else ov.char
             if char is None:
                 print(f'  ! {spec.name}: overlay {ov.fx} missing (no fx art yet), skipped')
                 continue

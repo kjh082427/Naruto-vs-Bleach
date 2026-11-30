@@ -2,7 +2,7 @@
 
 usage: tools/venv/bin/python work/mihawk/render_ui.py
 
-Inputs  (Dracule Mihawk/)
+Inputs  (refs/Mihawk/)
         미호크 일러스트.png   699x546 card art  -> hand-traced cut-out (portrait, face1)
         미호크 일러스트2.png  1465x829 anime face close-up -> icon, banner, face2 (eyes panel)
 Output  work/mihawk/ui/
@@ -28,7 +28,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-SRC = os.path.join(ROOT, 'Dracule Mihawk')
+SRC = os.path.join(ROOT, 'refs', 'Mihawk')
 CARD = os.path.join(SRC, '미호크 일러스트.png')
 CLOSE = os.path.join(SRC, '미호크 일러스트2.png')
 OUT = os.path.join(HERE, 'ui')

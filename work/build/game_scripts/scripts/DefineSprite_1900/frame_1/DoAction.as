@@ -108,10 +108,33 @@ var loadSteps = [function()
    loadman("p2");
 },function()
 {
+   if(_root.mp3on)
+   {
+      _root.mp3Prep();
+      loadman("p3");
+   }
+   else
+   {
+      loadStep++;
+      loadSteps[loadStep]();
+   }
+},function()
+{
    loadfz("p1");
 },function()
 {
    loadfz("p2");
+},function()
+{
+   if(_root.mp3on)
+   {
+      loadfz("p3");
+   }
+   else
+   {
+      loadStep++;
+      loadSteps[loadStep]();
+   }
 },function()
 {
    loadSound();

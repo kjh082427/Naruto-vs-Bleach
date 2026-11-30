@@ -13,7 +13,7 @@
 - 버그 수정 "일반대전 3~4번째 대전 무한 로딩" (사용자 제보, 미호크 vs 마유리 로딩바 20%에서 정지): 원인 = 플레이 중 내가 빌드하며 8765 서버를 재시작 → 그 순간 대전 파일 요청 실패 → 대전 로더(sprite 1900)는 onLoadError를 trace만 하고 재시도 안 함. 수정 = `tools/build.py` LOADER_RETRY_FIXES(실패 단계 1.5초마다 재시도) + 빌드를 dist.new에 만든 뒤 교체(swap_dist) + `tools/serve.sh --directory`. 서버 15초 끊김 재현 테스트로 수정 전(영구 정지)/후(복구 후 대전 시작) 확인.
 
 ## 진행 중
-- 샹크스 (베이스 = 켄파치 `game/fighter/jianba.swf`, 스프라이트 514). 자료 폴더는 `/home/kjh08/work/Rea-project/ Shanks/` (이름 앞에 공백), 카무사리 영상은 프로젝트 최상위 `샹크스 카무사리.mp4`.
+- 샹크스 (베이스 = 켄파치 `game/fighter/jianba.swf`, 스프라이트 514). 자료 폴더는 `refs/Shanks/`, 카무사리 영상은 `refs/샹크스 카무사리.mp4`.
   - 준비 완료: `work/shanks/label_map.json`, `shape_bitmaps.json`(`tools/label_map.py`), `voices.json`(켄파치 목소리 10개), `fighter.json`(id 香克斯), 카무사리 프레임 `work/shanks/ref/kamusari/`.
   - UI 완료: `work/shanks/render_ui.py` → `work/shanks/ui/` (아이콘·초상·배너·컷인 2).
   - 카무사리 이펙트 완료: `work/shanks/render_fx.py` → `fx/` (eagle 14, lightning 8, slash 12, flash 4, veil 1; layout.json).
@@ -51,4 +51,13 @@
 - 방장 화면 전송 방식 (ANALYSIS §11): `web/netplay.js` + `web/vendor/peerjs-1.5.5.min.js` + `web/index.html` 원격 2P 패널. 게임 SWF 수정 없음, 서버비 0 (GitHub Pages + PeerJS 무료 중개/TURN).
 - 헤드리스 2브라우저 테스트로 접속·VS 사람·캐릭터 선택·대전 조작·소리·예외 상황 확인. 지연 원인 하나(소리를 같은 스트림에 넣으면 립싱크로 영상 +250ms) 찾아서 소리를 별도 통화로 분리.
 - `work/design/render_web.py`가 `web/*.js` 문자열도 폰트 서브셋에 넣도록 수정 (netplay.js 안내 문구).
-- 남은 것: 사용자가 실제 두 PC(또는 PC 두 브라우저)로 확인 → 커밋 시 버전 올림 → main push + play-game 배포. (흰수염은 제외, 커밋 안 함)
+- 남은 것: 사용자가 실제 두 PC(또는 PC 두 브라우저)로 확인 → 커밋 시 버전 올림 → main push + play-game 배포.
+
+## 3인 대전 시험판 (커밋 전, 2026-11-30 사용자: "시험판으로 3명 로컬 3인대전 + 방코드 실시간, 세 명이면 3인 대전만")
+- 게임: `tools/three_player.as`(build.py가 frame_2에 붙임, 로더 1900 p3 단계·frame 5, 카메라 1991 패치). ANALYSIS §12.
+- 웹: `web/netplay.js`, `web/index.html` `#trio` (Sonnet 서브에이전트), 폰트 서브셋 재생성.
+- 테스트: `tools/test/three_p.js`/`three_p.html`, `remote3p.js`, `remote2p_edge.js` 갱신 — 모두 통과(헤드리스). Playwright는 `~/tools/pw` (PW_MOD=~/tools/pw/node_modules/playwright, PLAYWRIGHT_BROWSERS_PATH=~/tools/pw/browsers).
+- 이 PC의 `tools/venv`는 다른 PC용(Python 3.14)이라 빌드는 시스템 `python3 tools/build.py`.
+- 남은 것: 사용자 실제 플레이 확인 → 커밋 시 버전 올림 → main push + play-game 배포.
+- 2026-11-30 추가: 2P/3P 방 분리, 로컬 3인 패널 삭제, VS 화면 배너 3개, HUD 3묶음(같은 크기)+작은 타이머(시간 종료 = 체력 최대 승리), 승리 글자 삭제, 타이틀 문구(키 안내 창·업데이트/다른 게임·메뉴 설명·V 1.3)·스플래시 REA PROJECT/버전 삭제. 모두 커밋 전.
+- 다음 할 일(사용자 순서): ① 모든 캐릭터 3P 지원(캐릭터별 자동 3인 판정 테스트) ② 게임 안 캐릭터 선택창에 3P ③ 샹크스 모델링(무엇을 고칠지 확인 필요).

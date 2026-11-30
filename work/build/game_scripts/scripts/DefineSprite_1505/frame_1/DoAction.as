@@ -1,5 +1,6 @@
 function init(type)
 {
+   _this.player3._visible = false;
    isFighter = type == 0;
    isFZ = type == 1;
    isMap = type == 2;
@@ -12,11 +13,13 @@ function init(type)
    {
       _root.p1sf = "";
       _root.p2sf = "";
+      _root.p3sf = "";
    }
    else
    {
       _root.p1selt = "";
       _root.p2selt = "";
+      _root.p3selt = "";
    }
    if(_root.modo == 3)
    {
@@ -29,6 +32,11 @@ function init(type)
    if(p2enable)
    {
       showP2();
+   }
+   if(_root.mp3sel)
+   {
+      _root.mp3SelSetup(_this,isFighter);
+      showP3();
    }
 }
 function showP1()
@@ -74,6 +82,10 @@ function alpha50()
    {
       _p2selt._alpha = 100;
    }
+   if(_p3selt)
+   {
+      _p3selt._alpha = 100;
+   }
 }
 function updateSelect(player)
 {
@@ -105,6 +117,11 @@ function updateSelect(player)
    else
    {
       _root["p" + player + "selt"] = _loc2_._name;
+   }
+   if(player == 3)
+   {
+      _root.mp3SelName(_loc6_.name);
+      return undefined;
    }
    if(player == 1)
    {
@@ -166,7 +183,7 @@ function caozuo(player, l, r, u, d, ok, cl)
       }
       ,500);
    }
-   if(Key.isDown(cl))
+   if(!_root.mp3sel && Key.isDown(cl))
    {
       _this["czint" + player] = 0;
       _root.gotoAndStop("MENU");
@@ -365,6 +382,11 @@ function onOK(player)
          str = "선택 불가";
       }
       _this["p" + player + "enable"] = true;
+      if(player == 3)
+      {
+         _root.mp3SelName(str);
+         return undefined;
+      }
       if(player == 1)
       {
          _root.txt = str;
@@ -402,10 +424,33 @@ function onOK(player)
    }
    function startgame()
    {
+      if(_root.mp3sel)
+      {
+         _root.mp3Begin();
+      }
       _root.gotoAndStop("游戏场景");
    }
    var pn = player != 1 ? 1 : 2;
    var _loc3_ = _this["p" + pn + "enable"];
+   if(_root.mp3sel && !isMap)
+   {
+      var key = !isFZ ? "selt" : "sf";
+      if(isFZ && _root["p" + player + "selt"] == _root["p" + player + "sf"])
+      {
+         seltError("중복 선택 불가");
+         return undefined;
+      }
+      if(_root["p" + player + key] == "")
+      {
+         seltError("선택 불가");
+         return undefined;
+      }
+      if(!p1enable && !p2enable && !p3enable)
+      {
+         _parent.gotoAndPlay(!isFZ ? "辅助人选" : "地图");
+      }
+      return undefined;
+   }
    if(isMap)
    {
       if(_root.curStage != "")
@@ -483,6 +528,10 @@ var isMap;
 var isFighter;
 var p1enable = true;
 var p2enable = false;
+var p3enable = false;
+var _p3selt;
+var curx3 = 0;
+var cury3 = 0;
 var _p1selt;
 var _p2selt;
 var _this = this;
@@ -502,7 +551,7 @@ for(var i in _this)
    if(typeof _this[i] == "movieclip")
    {
       var mc = _this[i];
-      if(i == "player1" || i == "player2" || i == "_this")
+      if(i == "player1" || i == "player2" || i == "player3" || i == "_this")
       {
          continue;
       }
@@ -548,6 +597,10 @@ onEnterFrame = function()
    {
       caozuo(1,_root.a,_root.d,_root.w,_root.s,_root.j,_root.k);
    }
+   if(p3enable)
+   {
+      caozuo(3,70,72,84,71,90,-1);
+   }
    if(p2enable)
    {
       if(_root.modo == 2 or _root.modo == 4)
@@ -560,4 +613,16 @@ onEnterFrame = function()
       }
    }
 };
+function showP3()
+{
+   p3enable = true;
+   var c = _this["卡卡西"];
+   if(c == undefined || !updateXY(3,int(c._x / 30),int(c._y / 30)))
+   {
+      curx3 = first.x;
+      cury3 = first.y;
+      right(3);
+   }
+}
+
 init(2);

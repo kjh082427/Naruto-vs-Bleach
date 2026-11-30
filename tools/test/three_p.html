@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- Local test page for the 3P prototype (not deployed): copy into dist/ and drive it with tools/test/three_p.js. -->
+<html lang="ko"><head><meta charset="utf-8"><title>3p test</title>
+<style>html,body{margin:0;background:#000}</style>
+<script>window.RufflePlayer={config:{"autoplay":"on","unmuteOverlay":"hidden","splashScreen":false,"letterbox":"on",
+"logLevel":"warn","fontSources":["fonts/NanumGothic-Regular.ttf","fonts/NanumGothic-Bold.ttf"],
+"defaultFonts":{"sans":["NanumGothic"],"serif":["NanumGothic"],"typewriter":["NanumGothic"]},"quality":"low","allowScriptAccess":true}};
+window.bvn3PEnd = w => { window.__end = w; };</script>
+<script src="ruffle/ruffle.js"></script></head>
+<body><script>
+window.P = window.RufflePlayer.newest().createPlayer();
+P.style.width = '900px'; P.style.height = '600px';
+document.body.appendChild(P);
+P.load({url: 'game.swf', base: './'});
+</script></body></html>

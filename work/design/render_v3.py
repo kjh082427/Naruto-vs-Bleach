@@ -358,17 +358,7 @@ def render_splash():
     for v in vss:
         cv.paint(MOON, v.mask(W, H), 0.80)
 
-    # whispered credit (left) and the version stamp (right), both outside the loader's column
-    rea = Text("REA PROJECT", HAH(600), 8.0, ref="H", tracking=3.0).at(left=24, top=texts[0].bottom + 26)
-    cv.paint(MOON, rea.mask(W, H), 0.55)
-    ver = Text(VERSION, HAH(900), 12.0, ref="1", tracking=0.8)
-    padx, pady = 7.0, 5.0
-    right = 576.0
-    box_l = right - (ver.w + 2 * padx)
-    ver.at(left=box_l + padx, cy=rea.cy)
-    box = (box_l, ver.top - pady, right, ver.bottom + pady)
-    cv.paint(SEAL, seal_mask(W, H, box, seed=31))
-    cv.paint(MOON, ver.mask(W, H), 0.97)
+    # (the REA PROJECT credit and the version stamp were removed on request, 2026-11-30)
 
     rng = np.random.default_rng(7)
     cv.rgb += rng.normal(0.0, 1.2 / 255.0, (H, W))[..., None].astype(np.float32)

@@ -96,35 +96,35 @@ onClipEvent(enterFrame){
       an = 0;
       if(select == 1 or select == 11)
       {
-         _root.txt = "일반 1인 모드";
+         _root.txt = "";
       }
       if(select == 2 or select == 12)
       {
-         _root.txt = "CPU와 대전";
+         _root.txt = "";
       }
       if(select == 3)
       {
-         _root.txt = "2인 대전";
+         _root.txt = "";
       }
       if(select == 4)
       {
-         _root.txt = "격투 연습";
+         _root.txt = "";
       }
       if(select == 5)
       {
-         _root.txt = "게임 설정 · 키 설정";
+         _root.txt = "";
       }
       if(select == 6)
       {
-         _root.txt = "게임 관련 정보 설명";
+         _root.txt = "";
       }
       if(select == 7 or select == 10)
       {
-         _root.txt = "더 많은 재밌는 게임";
+         _root.txt = "";
       }
       if(select == 8 or select == 9)
       {
-         _root.txt = "게임 종료";
+         _root.txt = "";
       }
    }
 }

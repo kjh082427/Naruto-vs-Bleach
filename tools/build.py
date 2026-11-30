@@ -20,12 +20,13 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-from swfpatch import Swf, Tag, bits_lossless2, parse_place_object2, place_object2  # noqa: E402
+from swfpatch import Swf, Tag, bits_lossless2, clone_shape_with_bitmap, parse_place_object2, place_object2  # noqa: E402
 from swftext import (bitmap_rect_shape, build_edit_text, define_text_to_sprite, empty_shape, parse_edit_text,  # noqa: E402
                      place_with_alpha)
 
@@ -98,6 +99,10 @@ HTML_SEGMENTS = {  # CJK runs inside HTML EditTexts whose plain export does not 
 TEXT_OVERRIDES = {  # fixed-width fields where the dictionary wording overflows (checked in-game)
     '2024': ['다른 게임'], '2025': ['다른 게임'], '653': ['다른 게임'], '654': ['다른 게임'],
 }
+# removed on request (2026-11-30), replaced by empty shapes: the key-guide popup (sprite 645, with its title
+# "이 게임은 키보드로 해요~!" = DefineText 644) that a click anywhere on the title opened (invisible full-screen button
+# bb in sprite 646 plays to the frame showing 645), and the title's 업데이트 / 다른 게임 buttons (652, 655, sprite 666)
+REMOVED_DEFINES = [645, 644, 652, 655]
 TEXT_COLORS = {528: (255, 240, 225, 255)}  # loader text now sits on the dark splash
 CREDIT_HANDLES = {  # staff handles in the credits (tag 839) -> Korean Sino readings, so no CJK glyphs are needed
     '数字化流天': '수자화류천', '临界幻想': '임계환상', '赤炎': '적염', '小海': '소해', '主流': '주류',
@@ -207,6 +212,7 @@ flash.external.ExternalInterface.addCallback("bvnVsHuman",null,function()
    _root.p1cpu = false;
    _root.p2cpu = false;
    _root.modo = 3;
+   _root.mp3sel = false;
    _root.gotoAndStop("选人画面");
    return true;
 });
@@ -218,6 +224,7 @@ OTHER_STRING_SCRIPTS = [
     'DefineSprite_836/frame_1/PlaceObject2_739_33/CLIPACTIONRECORD onClipEvent(keyDown).as',
     'DefineSprite_836/frame_1/PlaceObject2_739_33/CLIPACTIONRECORD onClipEvent(keyUp).as',
 ]
+TITLE_MENU_SCRIPT = 'DefineSprite_620/frame_1/PlaceObject2_619_28/CLIPACTIONRECORD onClipEvent(enterFrame).as'
 _MAP_TXT = '      _root.txt = _loc2_._name;'
 MAP_NAME_FIXES = {  # map select shows instance names (= ids); show the translated map name instead
     rel: (lambda t: t.replace(_MAP_TXT, '      _root.txt = _root.getMapData(_loc2_._name).name;', 1))
@@ -346,6 +353,64 @@ SELECT_START_FIXES = [
 ]
 
 
+# 3인 대전 select (tools/three_player.as, _root.mp3sel): the fighter / assist / map select script (same code in
+# sprites 1477, 1480, 1505) gets a third player: cursor player3 (green, add_p3_cursor), keys T G F H + Z (no cancel
+# key in 3P: a guest's cancel would throw everyone back to the menu), its pick in p3selt / p3sf, name and portrait via
+# _root.mp3SelName / mp3SelSetup, and the step to the next screen once all three have confirmed. The map is 1P's.
+SELECT_SCRIPTS = [f'DefineSprite_{n}/frame_1/DoAction.as' for n in (1477, 1480, 1505)]
+SELECT_3P_FIXES = [
+    ('      _root.p1sf = "";\n      _root.p2sf = "";', '      _root.p1sf = "";\n      _root.p2sf = "";\n      _root.p3sf = "";'),
+    ('      _root.p1selt = "";\n      _root.p2selt = "";', '      _root.p1selt = "";\n      _root.p2selt = "";\n      _root.p3selt = "";'),
+    ('   if(p2enable)\n   {\n      showP2();\n   }\n}',
+     '   if(p2enable)\n   {\n      showP2();\n   }\n   if(_root.mp3sel)\n   {\n      _root.mp3SelSetup(_this,isFighter);\n'
+     '      showP3();\n   }\n}'),
+    ('function init(type)\n{\n', 'function init(type)\n{\n   _this.player3._visible = false;\n'),
+    ('   if(_p2selt)\n   {\n      _p2selt._alpha = 100;\n   }', '   if(_p2selt)\n   {\n      _p2selt._alpha = 100;\n   }\n'
+     '   if(_p3selt)\n   {\n      _p3selt._alpha = 100;\n   }'),
+    ('   if(player == 1)\n   {\n      _root.txt = _loc6_.name;',
+     '   if(player == 3)\n   {\n      _root.mp3SelName(_loc6_.name);\n      return undefined;\n   }\n'
+     '   if(player == 1)\n   {\n      _root.txt = _loc6_.name;'),
+    ('   if(Key.isDown(cl))', '   if(!_root.mp3sel && Key.isDown(cl))'),
+    ('      _this["p" + player + "enable"] = true;\n      if(player == 1)',
+     '      _this["p" + player + "enable"] = true;\n      if(player == 3)\n      {\n         _root.mp3SelName(str);\n'
+     '         return undefined;\n      }\n      if(player == 1)'),
+    ('   var pn = player != 1 ? 1 : 2;\n   var _loc3_ = _this["p" + pn + "enable"];',
+     '   var pn = player != 1 ? 1 : 2;\n   var _loc3_ = _this["p" + pn + "enable"];\n'
+     '   if(_root.mp3sel && !isMap)\n   {\n      var key = !isFZ ? "selt" : "sf";\n'
+     '      if(isFZ && _root["p" + player + "selt"] == _root["p" + player + "sf"])\n      {\n'
+     '         seltError("중복 선택 불가");\n         return undefined;\n      }\n'
+     '      if(_root["p" + player + key] == "")\n      {\n         seltError("선택 불가");\n         return undefined;\n      }\n'
+     '      if(!p1enable && !p2enable && !p3enable)\n      {\n'
+     '         _parent.gotoAndPlay(!isFZ ? "辅助人选" : "地图");\n      }\n      return undefined;\n   }'),
+    ('   function startgame()\n   {\n      _root.gotoAndStop("游戏场景");',
+     '   function startgame()\n   {\n      if(_root.mp3sel)\n      {\n         _root.mp3Begin();\n      }\n'
+     '      _root.gotoAndStop("游戏场景");'),
+    ('   if(p2enable)\n   {\n      if(_root.modo == 2 or _root.modo == 4)',
+     '   if(p3enable)\n   {\n      caozuo(3,70,72,84,71,90,-1);\n   }\n'
+     '   if(p2enable)\n   {\n      if(_root.modo == 2 or _root.modo == 4)'),
+    ('var p2enable = false;', 'var p2enable = false;\nvar p3enable = false;\nvar _p3selt;\nvar curx3 = 0;\nvar cury3 = 0;'),
+    ('if(i == "player1" || i == "player2" || i == "_this")', 'if(i == "player1" || i == "player2" || i == "player3" || i == "_this")'),
+]
+# the select screens' big portrait face picks p1selt for p1bst and p2selt for anything else: p3bst -> p3selt
+BST_FACE_SCRIPT = 'DefineSprite_1347/frame_1/PlaceObject2_1346_2/CLIPACTIONRECORD onClipEvent(enterFrame).as'
+BST_FACE_3P_FIXES = [('   else\n   {\n      gotoAndStop(_root.p2selt);\n   }',
+                      '   else if(_parent._parent._name == "p3bst")\n   {\n      gotoAndStop(_root.p3selt);\n   }\n'
+                      '   else\n   {\n      gotoAndStop(_root.p2selt);\n   }')]
+SELECT_3P_AS = """
+function showP3()
+{
+   p3enable = true;
+   var c = _this["卡卡西"];
+   if(c == undefined || !updateXY(3,int(c._x / 30),int(c._y / 30)))
+   {
+      curx3 = first.x;
+      cury3 = first.y;
+      right(3);
+   }
+}
+"""
+
+
 # 일반 대전 (modo 1): the first stages used fixed lists (Bleach/One Piece players always met Temari first,
 # Naruto players Rukia). Draw them at random from the selectable roster instead (no repeats, skipping the player,
 # the boss and the player's rival list, which still fill the later stages); opponents without a CPU assist get one.
@@ -420,6 +485,22 @@ LOADER_RETRY_FIXES = [
      'function loadError(target_mc, errorCode)\n{\n'
      '   clearInterval(_this.retryInt);\n   _this.retryInt = setInterval(retryLoad,1500);\n'),
 ]
+# 3인 대전 prototype (tools/three_player.as): the loader gets a p3 step after p2 (skipped unless _root.mp3on), its
+# frame 5 initialises p3, and the camera (sprite 1991) hands over to _root.mp3Camera in 3P mode.
+THREE_P_AS = os.path.join(ROOT, 'tools/three_player.as')
+LOADER_3P_FIXES = [
+    ('},function()\n{\n   loadfz("p1");',
+     '},function()\n{\n   if(_root.mp3on)\n   {\n      _root.mp3Prep();\n      loadman("p3");\n   }\n   else\n   {\n'
+     '      loadStep++;\n      loadSteps[loadStep]();\n   }\n},function()\n{\n   loadfz("p1");'),
+]
+BANNER_3P_AS = '\nif(_root.mp3on)\n{\n   _root.mp3Banner(this);\n}\n'  # VS loading screen: third banner
+LOADER_3P_FIXES.append(
+    ('   loadfz("p2");\n},function()\n{\n   loadSound();',
+     '   loadfz("p2");\n},function()\n{\n   if(_root.mp3on)\n   {\n      loadfz("p3");\n   }\n   else\n   {\n'
+     '      loadStep++;\n      loadSteps[loadStep]();\n   }\n},function()\n{\n   loadSound();'))
+LOADER_F5_3P_AS = '\nif(_root.mp3on)\n{\n   _root.mp3Init();\n}\n'
+CAMERA_3P_FIXES = [('onEnterFrame = function()\n{\n',
+                    'onEnterFrame = function()\n{\n   if(_root.mp3on)\n   {\n      _root.mp3Camera(this);\n      return undefined;\n   }\n')]
 LOADER_RETRY_AS = """
 function retryLoad()
 {
@@ -448,6 +529,33 @@ def add_bitmap_frames(swf, sprite_id, kind, names, layout):
         new_defs += [bits_lossless2(bmp, png), bitmap_rect_shape(shp, bmp, x, y, w, h)]
         swf.add_labeled_frame(sprite_id, name, shp)
     swf.insert_before_define(sprite_id, new_defs)
+
+
+# 3인 대전 select screens: a green "Player3" cursor (work/design/render_p3_cursor.py) cloned from the red Player2 one
+# (bitmap 1474 / shape 1475 / sprite 1476) and placed, as instance player3, in the fighter (1477) and assist (1480)
+# select sprites next to player2. tools/three_player.as shows / drives it only in 3P mode.
+P3_CURSOR_PNG = os.path.join(WORK, 'design/out/cursor_player3.png')
+P2_CURSOR_SHAPE, P2_CURSOR_SPRITE = 1475, 1476
+P3_CURSOR_IN = (1477, 1480)
+
+
+def add_p3_cursor(swf):
+    bmp, shp, spr = swf.new_id(), swf.new_id(), swf.new_id()
+    shape = clone_shape_with_bitmap(swf, P2_CURSOR_SHAPE, shp, bmp)
+    _, _, src = swf.find_define(P2_CURSOR_SPRITE)
+    kids = []
+    for t in src.children:
+        body = t.body
+        if t.type == 26 and parse_place_object2(body).get('char') == P2_CURSOR_SHAPE:
+            body = body[:3] + struct.pack('<H', shp) + body[5:]
+        kids.append(Tag(t.type, body, t.long))
+    sprite = Tag(39, struct.pack('<HH', spr, src.frames), True, kids)
+    swf.insert_before_define(P2_CURSOR_SPRITE, [bits_lossless2(bmp, P3_CURSOR_PNG), shape, sprite])
+    for sid in P3_CURSOR_IN:
+        p2 = parse_place_object2(swf.find_place(sid, 'player2').body)
+        _, _, sp = swf.find_define(sid)
+        depth = max(parse_place_object2(t.body)['depth'] for t in sp.children if t.type == 26) + 1
+        swf.first_frame_insert(sid, [place_object2(depth, char=spr, matrix=p2['matrix'], name='player3')])
 
 
 def layout_select_grid(swf, roster):
@@ -595,10 +703,11 @@ def patch_scripts(strings, roster):
     f6 += '\nvar selectableIds = [' + ','.join(map(as_str, ids)) + '];\n'
     emit('frame_6/DoAction.as', f6)
     f1 = open(os.path.join(SCRIPTS, 'frame_1/DoAction.as'), encoding='utf-8').read()
-    emit('frame_1/DoAction.as', apply_fixes(f1, [('_root.ver = "V 2.6";', f'_root.ver = "V {VERSION}";')], 'frame_1'))
+    # no version on the title (removed on request, 2026-11-30); VERSION still feeds the page and update notes
+    emit('frame_1/DoAction.as', apply_fixes(f1, [('_root.ver = "V 2.6";', '_root.ver = "";')], 'frame_1'))
     f2 = open(os.path.join(SCRIPTS, 'frame_2/DoAction.as'), encoding='utf-8').read()
     f2 = re.sub(r'new ContextMenuItem\("([^"]*)"', lambda m: f'new ContextMenuItem("{tr(m.group(1))}"', f2)
-    f2 = PERF_FIXES['frame_2/DoAction.as'](f2) + NET_VS_AS
+    f2 = PERF_FIXES['frame_2/DoAction.as'](f2) + NET_VS_AS + open(THREE_P_AS, encoding='utf-8').read()
     emit('frame_2/DoAction.as', f2)
     f8 = PERF_FIXES['frame_8/DoAction.as'](open(os.path.join(SCRIPTS, 'frame_8/DoAction.as'), encoding='utf-8').read())
     f8 = apply_fixes(f8, RANDOM_STAGE_FIXES, 'frame_8 gostg') + RANDOM_STAGE_AS
@@ -607,8 +716,13 @@ def patch_scripts(strings, roster):
         emit('frame_7/DoAction.as', open(os.path.join(SCRIPTS, 'frame_7/DoAction.as'), encoding='utf-8').read() + OP_SETTINGS_AS)
     emit('frame_8/DoAction.as', f8)
     loader = f'DefineSprite_{LOADER_SPRITE}/frame_1/DoAction.as'
-    emit(loader, apply_fixes(open(os.path.join(SCRIPTS, loader), encoding='utf-8').read(), LOADER_RETRY_FIXES, loader)
-         + LOADER_RETRY_AS)
+    emit(loader, apply_fixes(open(os.path.join(SCRIPTS, loader), encoding='utf-8').read(),
+                             LOADER_RETRY_FIXES + LOADER_3P_FIXES, loader) + LOADER_RETRY_AS)
+    for rel, fix in ((f'DefineSprite_{LOADER_SPRITE}/frame_5/DoAction.as', lambda t: t + LOADER_F5_3P_AS),
+                     (BST_FACE_SCRIPT, lambda t: apply_fixes(t, BST_FACE_3P_FIXES, BST_FACE_SCRIPT)),
+                     ('DefineSprite_1991/frame_1/DoAction.as', lambda t: apply_fixes(t, CAMERA_3P_FIXES, rel)),
+                     ('DefineSprite_1989/frame_11/DoAction.as', lambda t: t + BANNER_3P_AS)):
+        emit(rel, fix(open(os.path.join(SCRIPTS, rel), encoding='utf-8').read()))
     patched = [f6, f2]
     # other scripts with display strings only (no ids): exact quoted-literal replacement
     for rel in OTHER_STRING_SCRIPTS:
@@ -616,8 +730,13 @@ def patch_scripts(strings, roster):
         for zh in sorted(strings, key=len, reverse=True):
             txt = txt.replace(f'"{zh}"', f'"{strings[zh]}"')
         txt = MAP_NAME_FIXES.get(rel, lambda t: t)(txt)
+        if rel == TITLE_MENU_SCRIPT:  # title menu: no description line in the status bar (removed on request)
+            txt = re.sub(r'_root\.txt = "[^"]*";', '_root.txt = "";', txt)
         if roster and rel == f'DefineSprite_{SELECT_SPRITE}/frame_1/DoAction.as':
             txt = apply_fixes(txt, SELECT_START_FIXES, rel)
+        if rel in SELECT_SCRIPTS:
+            txt = apply_fixes(txt, SELECT_3P_FIXES, rel)
+            txt = txt.replace('\ninit(', SELECT_3P_AS + '\ninit(', 1)  # before the init(n) call at the end
         emit(rel, txt)
         patched.append(txt)
     for rel, fix in MAP_NAME_FIXES.items():
@@ -636,6 +755,8 @@ def build_game(ui_dir):
     fighters = roster + customs
     swf = Swf.load(os.path.join(GAME, 'game.swf'))
     apply_texts(swf, texts)
+    for cid in REMOVED_DEFINES:
+        swf.replace_define(cid, empty_shape(cid))
     splash = os.path.join(ui_dir, 'splash_600x400.png')
     if os.path.exists(splash):
         replace_splash(swf, splash)
@@ -651,6 +772,7 @@ def build_game(ui_dir):
         print(f'  {mh["_name"]}:', builder.build(os.path.join(DIST, 'fighter', OP_DIR, mh['swf']), BUILD))
     if fighters:
         layout_select_grid(swf, fighters)
+    add_p3_cursor(swf)
     stage1 = os.path.join(BUILD, 'game_stage1.swf')
     swf.save(stage1)
     pairs = [(int(f[:-4]), os.path.join(ui_dir, f), 'lossless2') for f in sorted(os.listdir(ui_dir))

@@ -1,6 +1,6 @@
 """Install a curated set of ruflo agent definitions into this project's .claude/agents/ruflo/.
 
-Source: tools/ruflo-src (ruvnet/ruflo main, fetched via codeload). Transformations:
+Source: tools/ruflo-src (ruvnet/ruflo main, fetched via codeload; removed from the repo, re-download to rerun). Transformations:
 - drop the ruflo-specific `hooks:` frontmatter block (shell scripts running unpinned `npx claude-flow@alpha`;
   not Claude Code's hook schema)
 - rename legacy MCP tool prefix mcp__claude-flow__ -> mcp__ruflo__ (our MCP server is registered as `ruflo`)

@@ -32,7 +32,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-SRC = os.path.join(ROOT, ' Shanks')
+SRC = os.path.join(ROOT, 'refs', 'Shanks')
 FULL = os.path.join(SRC, '샹크스 모델링2.png')
 ANIME = os.path.join(SRC, '샹크스 일러스트2.png')
 CLOSE = os.path.join(SRC, '샹크스 일러스트4.png')

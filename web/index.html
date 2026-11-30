@@ -132,6 +132,7 @@ kbd.p2{color:var(--ember);border-color:rgba(242,128,42,.45)}
 .fs{transition:border-color .15s,color .15s}
 .fs:hover{border-color:var(--ember);color:var(--ember)}
 .fs:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+.fs:disabled{opacity:.5;cursor:default;border-color:rgba(238,233,223,.36);color:var(--moon)}
 .hint{margin:0;font-size:0.75rem;color:var(--steel);display:flex;gap:0.4375rem;align-items:baseline}
 .hint::before{content:"";flex:none;width:0.375rem;height:0.375rem;border-radius:50%;background:var(--steel);opacity:.6;transform:translateY(-1px)}
 .is-playing .hint{color:var(--moon)}
@@ -169,6 +170,16 @@ kbd.p2{color:var(--ember);border-color:rgba(242,128,42,.45)}
 .rp-cover[hidden]{display:none}
 .rp-cover b{font-size:1.5rem;letter-spacing:.14em;color:var(--gold)}
 
+/* 3인 대전 (시험판) (web/netplay.js): shown in 3P rooms (data-mode remote); body.t3 hides the 2P key hints there. */
+.trio{border-top:1px solid var(--line);padding-top:1rem;display:grid;gap:0.625rem;align-content:start}
+.trio[data-mode="off"]{display:none}
+.tr-list{list-style:none;margin:0;padding:0;display:grid;gap:0.3125rem;font-size:0.75rem}
+.tr-list li{display:flex;gap:0.5rem;color:var(--steel)}
+.tr-list b{flex:none;min-width:4.5rem;font-weight:700;color:var(--moon)}
+.tr-list .me b{color:var(--gold)}
+.tr-list .done span{color:var(--moon)}
+body.t3 .legend .p2,body.t3 kbd.p2,body.t3 .btn i{display:none}
+
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
 /* Portrait, narrow or very short windows: game on top at full width, card below; page scrolls. */
@@ -178,7 +189,7 @@ kbd.p2{color:var(--ember);border-color:rgba(242,128,42,.45)}
   .stage{order:-1;width:min(100%, calc((var(--vh) - 2 * var(--pad)) * 1.5))}
   .rail{width:min(100%,47.5rem);max-height:none;overflow:visible;
     display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));column-gap:var(--gap)}
-  .controls,.actions,.remote{border-top:0;padding-top:0}
+  .controls,.actions,.remote,.trio{border-top:0;padding-top:0}
 }
 </style>
 </head>
@@ -219,11 +230,14 @@ kbd.p2{color:var(--ember);border-color:rgba(242,128,42,.45)}
 
     <section class="remote" id="remote" data-state="idle" aria-labelledby="remote-title">
       <div class="head">
-        <h2 id="remote-title">원격 2P</h2>
-        <span class="legend">멀리 있는 친구와 1:1</span>
+        <h2 id="remote-title">원격 대전</h2>
+        <span class="legend">멀리 있는 친구와 2P·3P</span>
       </div>
       <div class="rp-idle">
-        <button class="fs" id="rp-host" type="button">방 만들기</button>
+        <div class="rp-btns">
+          <button class="fs" id="rp-host" type="button">2P 방 만들기</button>
+          <button class="fs" id="rp-host3" type="button">3P 방 만들기</button>
+        </div>
         <form class="rp-join" id="rp-join">
           <input id="rp-code" name="code" maxlength="6" placeholder="방 코드 6자리" autocomplete="off" spellcheck="false" aria-label="방 코드">
           <button class="fs" type="submit">참가</button>
@@ -237,6 +251,15 @@ kbd.p2{color:var(--ember);border-color:rgba(242,128,42,.45)}
         </div>
       </div>
       <p class="rp-status" id="rp-status" role="status"></p>
+    </section>
+
+    <section class="trio" id="trio" data-mode="off" aria-labelledby="trio-title">
+      <div class="head">
+        <h2 id="trio-title">3인 대전 (시험판)</h2>
+        <span class="legend">1:1:1</span>
+      </div>
+      <ul class="tr-list" id="tr-list"></ul>
+      <p class="rp-status" id="tr-status" role="status"></p>
     </section>
 
     <section class="actions">
@@ -307,7 +330,7 @@ function startGame(){
 // A 원격 2P invite link (#join=CODE) opens the page as a guest: the guest only watches the host's game,
 // so the local game is not started at all.
 if(!/join=[A-Za-z0-9]{6}/.test(location.hash))startGame();
-else hint.textContent="원격 2P 초대 링크로 열었어요. ‘원격 2P’의 ‘참가’를 누르세요.";
+else hint.textContent="원격 대전 초대 링크로 열었어요. ‘원격 대전’의 ‘참가’를 누르세요.";
 stage.addEventListener("pointerdown",()=>{if(p)playing(true)});
 // Fullscreen the stage, not the player: the render box keeps its <=900px layout and is scaled up,
 // so fullscreen stays as fast as windowed play. Ruffle's own enterFullscreen() is the fallback.
@@ -322,6 +345,7 @@ window.BVN={
   player:()=>p,
   dropPlayer(){if(p){p.remove();p=null}render.style.display="none"},
   setHint(text){hintLock=true;document.body.classList.add("is-playing");hint.textContent=text},
+  clearHint(){hintLock=false;playing(!!p&&document.activeElement===p)},
 };
 </script>
 <script src="vendor/peerjs-1.5.5.min.js"></script>
