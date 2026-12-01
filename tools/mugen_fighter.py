@@ -19,6 +19,10 @@ map.json
              or {"mugen": [...], "dx": 0, "dy": 0, "size": 1.0}  window, left to right); dx/dy in game px (+x = the
                                                                   way he faces), size scales this frame only,
                                                                   "fill": [r, g, b] draws him as a flat silhouette
+                                                                  effect frames: "at": [x, y] puts the MUGEN axis on
+                                                                  that base-bitmap px (not on the fighter origin),
+                                                                  "glow": k fades dark pixels (MUGEN additive art:
+                                                                  alpha x brightness x k)
   "size": 1.0                     MUGEN px -> game px for every frame (1.0 = MUGEN pixel size, like Shanks)
   "keep_fx": [ids]                body bitmaps with baked-in effects: the base character is cut out (strip_figure), the
                                   effects stay under the new figure, which stands where he stood ("erase": [[x0, y0,
@@ -329,11 +333,18 @@ def render_bitmap(name, bid, entry, anc, ax, size, fixed=False):
                                       entry.get('erase', ()))
             if box and entry.get('follow', True):
                 slots = [(None, ((box[0] + box[2]) / 2, box[3] - 3))] * len(entry['mugen'])
+    if 'at' in entry:  # effect frames: axis on this point of the base bitmap (base px), not on the fighter origin
+        slots = [(None, tuple(entry['at']))] * len(entry['mugen'])
     k = K / scale * size * entry.get('size', 1.0)  # canvas px per MUGEN px (MUGEN px = game px x size)
     figs = []
     for n, (win, (ox, oy)) in zip(entry['mugen'], slots):
         im = Image.open(wdir(name, 'mugen_png', n + '.png')).convert('RGBA')
         axx, axy = ax[n]
+        if entry.get('glow'):  # MUGEN additive effect: dark pixels fade out (alpha from brightness x glow)
+            a = np.asarray(im).copy()
+            br = a[..., :3].max(axis=-1).astype(float) / 255 * entry['glow']
+            a[..., 3] = (a[..., 3] * np.clip(br, 0, 1)).astype(np.uint8)
+            im = Image.fromarray(a, 'RGBA')
         im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.NEAREST)
         if entry.get('fill'):  # one flat colour (a flash silhouette), alpha kept
             im = Image.merge('RGBA', [Image.new('L', im.size, c) for c in entry['fill']] + [im.getchannel('A')])
