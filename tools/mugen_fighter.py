@@ -17,8 +17,12 @@ axis (between the feet) on the base bitmap's feet origin. Sprites by Team One Pi
 map.json
   "bitmaps": {"<base bitmap id>": ["<group>_<index>", ...]}      one MUGEN frame per figure (a sheet bitmap: one per
              or {"mugen": [...], "dx": 0, "dy": 0, "size": 1.0}  window, left to right); dx/dy in game px (+x = the
-                                                                  way he faces), size scales this frame only
+                                                                  way he faces), size scales this frame only,
+                                                                  "fill": [r, g, b] draws him as a flat silhouette
   "size": 1.0                     MUGEN px -> game px for every frame (1.0 = MUGEN pixel size, like Shanks)
+  "keep_fx": [ids]                body bitmaps with baked-in effects: the base character is cut out (strip_figure), the
+                                  effects stay under the new figure, which stands where he stood ("erase": [[x0, y0,
+                                  x1, y1]] in an entry clears more, "follow": false keeps the fighter origin)
   "blank": [ids]                  base bitmaps to make fully transparent (base-character pieces not worth a frame)
   "recolor": [{"ids": [...], "ramp": [[r,g,b], [r,g,b], ...]}]  effect bitmaps recoloured by luminance along the ramp
                                   (dark -> light), alpha kept; "ids": "effects" = every base bitmap not in "bitmaps" or
@@ -261,21 +265,78 @@ def fixed_size_ids(name, src_swf):
     return out
 
 
+_PALETTE = {}
+
+
+def figure_palette(name, anc):
+    """the base character's colours: every colour of his stand bitmaps (first label of frame 1), as 0xRRGGBB ints"""
+    if name not in _PALETTE:
+        lab = next(e['first_label'] for e in anc.values() if 1 in e['frames'])
+        cols = set()
+        for bid, e in anc.items():
+            if e['first_label'] == lab and 'size' in e:
+                a = np.asarray(Image.open(wdir(name, 'base', f'{bid}.png')).convert('RGBA')).astype(np.int64)
+                cols |= set(np.unique((a[..., 0] << 16 | a[..., 1] << 8 | a[..., 2])[a[..., 3] > 0]).tolist())
+        _PALETTE[name] = np.array(sorted(cols))
+    return _PALETTE[name]
+
+
+def strip_figure(img, palette, erase=()):
+    """base bitmap with the base character cut out, its baked-in effects kept:
+    - the biggest blob of character pixels (dark non-blue clothes / outline, skin) -> that box (padded for hair) made
+      transparent but for ice-blue pixels (the new figure is drawn over it);
+    - elsewhere every pixel of his palette (sword, chain, cloth ends), near-white ones only next to a darker one (white
+      is shared with the effects' highlights);
+    - every "erase" box [x0, y0, x1, y1] (bitmap px).  -> (image, box or None)"""
+    from scipy import ndimage
+    a = np.asarray(img.convert('RGBA')).copy()
+    r, g, b, al = (a[..., i].astype(int) for i in range(4))
+    mx = np.maximum(np.maximum(r, g), b)
+    char = (al > 100) & (((mx < 90) & (b - r < 30)) | ((r > 140) & (r - b > 50) & (g > 80)))
+    pal = (al > 0) & np.isin(r << 16 | g << 8 | b, palette)
+    core = pal & (np.minimum(np.minimum(r, g), b) < 240)
+    clear = core | (pal & ndimage.binary_dilation(core, iterations=2))
+    lab, n = ndimage.label(ndimage.binary_dilation(char, iterations=5))
+    box = None
+    if n:
+        sizes = ndimage.sum(char, lab, range(1, n + 1))
+        ys, xs = np.nonzero(char & (lab == 1 + int(np.argmax(sizes))))
+        box = [max(0, xs.min() - 6), max(0, ys.min() - 12), xs.max() + 7, ys.max() + 3]
+        icy = (b - r >= 25) & (b > 120)
+        inbox = np.zeros_like(char)
+        inbox[box[1]:box[3], box[0]:box[2]] = True
+        clear |= inbox & ~icy
+    a[clear, 3] = 0
+    for x0, y0, x1, y1 in erase:
+        a[max(0, y0):y1, max(0, x0):x1, 3] = 0
+    return Image.fromarray(a, 'RGBA'), box
+
+
 def render_bitmap(name, bid, entry, anc, ax, size, fixed=False):
-    """-> (canvas at K x (w0 + l + r) by K x (h0 + t + b), pads [l, t, r, b] in base px)"""
+    """-> (canvas at K x (w0 + l + r) by K x (h0 + t + b), pads [l, t, r, b] in base px)
+    entry "keep_fx": the base bitmap's effects stay under the new figure (strip_figure), which stands where the base
+    character stood in the bitmap (bottom centre of its box) instead of on the fighter origin"""
     e = anc[str(bid)]
     w0, h0 = e['size']
     scale, flip = e['scale'], e['flip']
+    under = None
     if 'sheet' in e:
         slots = [(s['x'], s['origin']) for s in e['sheet']]
     else:
         slots = [(None, e['origin'])] * len(entry['mugen'])
+        if entry.get('keep_fx'):
+            under, box = strip_figure(Image.open(wdir(name, 'base', f'{bid}.png')), figure_palette(name, anc),
+                                      entry.get('erase', ()))
+            if box and entry.get('follow', True):
+                slots = [(None, ((box[0] + box[2]) / 2, box[3] - 3))] * len(entry['mugen'])
     k = K / scale * size * entry.get('size', 1.0)  # canvas px per MUGEN px (MUGEN px = game px x size)
     figs = []
     for n, (win, (ox, oy)) in zip(entry['mugen'], slots):
         im = Image.open(wdir(name, 'mugen_png', n + '.png')).convert('RGBA')
         axx, axy = ax[n]
         im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.NEAREST)
+        if entry.get('fill'):  # one flat colour (a flash silhouette), alpha kept
+            im = Image.merge('RGBA', [Image.new('L', im.size, c) for c in entry['fill']] + [im.getchannel('A')])
         px, py = axx * k, axy * k
         if flip:  # the base shows this bitmap mirrored: draw him mirrored so he faces the right way on screen
             im = im.transpose(Image.FLIP_LEFT_RIGHT); px = im.width - px
@@ -295,6 +356,8 @@ def render_bitmap(name, bid, entry, anc, ax, size, fixed=False):
         big = big.crop((l * K, t * K, (l + w0) * K, (t + h0) * K))
         return big.resize((w0, h0), Image.NEAREST), [0, 0, 0, 0]
     canvas = Image.new('RGBA', (int((w0 + l + r) * K), int((h0 + t + b) * K)), (0, 0, 0, 0))
+    if under is not None:
+        canvas.alpha_composite(under.resize((w0 * K, h0 * K), Image.NEAREST), (l * K, t * K))
     for im, fx, fy, win in figs:
         pos = (int(round((fx + l) * K)), int(round((fy + t) * K)))
         if win is None:
@@ -377,6 +440,8 @@ def build(name, ids=None, out=None, board=None):
     blank = set(m.get('blank', []))
     bm = automap(m, anc, ax, name)
     bm.update({int(k): _entry(v) for k, v in m.get('bitmaps', {}).items()})
+    for k in m.get('keep_fx', []):
+        bm[int(k)] = dict(bm[int(k)], keep_fx=True)
     out = out or wdir(name, 'sprites')
     os.makedirs(out, exist_ok=True)
     pad_file = os.path.join(out, 'sprites_pad.json') if out != wdir(name, 'sprites') else wdir(name, 'sprites_pad.json')
