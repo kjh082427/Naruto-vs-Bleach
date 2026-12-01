@@ -1,0 +1,16 @@
+{
+  "_doc": "Aokiji registry. Base: Hitsugaya (game/fighter/rifagu.swf, form 638; 万解 disabled). Sprites/UI: MUGEN Aokiji by Team One Piece OS.",
+  "id": "青雉",
+  "swf": "aokiji.swf",
+  "name": "아오키지",
+  "fz": "魂",
+  "vs": ["赤犬", "路飞"],
+  "music": "onepiece3.mp3",
+  "faces": {"青雉1": "face1", "青雉2": "face2", "青雉3": "face1"},
+  "says": [
+    "아~ 귀찮게 됐네. 그냥 얼어 있어.",
+    "적당히 하자고, 적당히.",
+    "졸리니까 이쯤에서 끝내지.",
+    "정의는... 뭐, 느긋하게 가는 거야."
+  ]
+}
