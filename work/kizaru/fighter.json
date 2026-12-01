@@ -1,0 +1,16 @@
+{
+  "_doc": "Kizaru registry. Base: Ishida (game/fighter/yulong.swf, form 345). Sprites/UI: MUGEN Kizaru by Team One Piece OS.",
+  "id": "黄猿",
+  "swf": "kizaru.swf",
+  "name": "키자루",
+  "fz": "魂",
+  "vs": ["赤犬", "路飞2"],
+  "music": "onepiece3.mp3",
+  "faces": {"黄猿1": "face1", "黄猿2": "face2", "黄猿3": "face1"},
+  "says": [
+    "무서워라~ 빛의 속도로 차여 본 적 있나~?",
+    "이거 참~ 너무 느리잖아~",
+    "정의라는 건~ 애매한 편이 딱 좋지~",
+    "아이고 무서워라~ 벌써 끝난 거야~?"
+  ]
+}
