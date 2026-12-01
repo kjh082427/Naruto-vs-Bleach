@@ -112,6 +112,7 @@
   // SILENT_MS (a closed tab without pagehide, a frozen browser, lost network) is closed, so its 'close' handler
   // runs: the host frees the slot (3P: aborts the match), the guest shows the disconnect.
   const SILENT_MS = 8000;
+  const OPEN_MS = 15000;  // a data connection not open by then never will be
   const seen = c => { c._seen = performance.now(); };
   function startPing() {
     clearInterval(pingTimer);
@@ -414,6 +415,9 @@
       };
       c.on('close', gone);
       c.on('error', gone);
+      // a connection whose WebRTC never opens (NAT failure, guest gave up) emits no close: free its slot,
+      // or the room stays at 2/3 and turns every newcomer away as full
+      setTimeout(() => { if (!g.ok && guests.includes(g)) { log('host conn never opened: slot ' + g.slot + ' freed'); gone(); try { c.close(); } catch (e) {} } }, OPEN_MS);
     });
   }
 
@@ -488,6 +492,15 @@
     peer.on('open', () => {
       const c = peer.connect(PREFIX + code, {reliable: true});
       conn = c;
+      setTimeout(() => {  // never opened (the host drops it at the same time): say so instead of waiting forever
+        if (conn !== c || c.open) return;
+        log('guest conn never opened');
+        reset();
+        state('idle');
+        const why = '방장과 연결하지 못했어요(네트워크 문제일 수 있어요). ‘참가’를 다시 눌러 주세요.';
+        say(why, true);
+        if (!BVN.player()) cover(code, why);
+      }, OPEN_MS);
       c.on('open', () => {
         log('guest conn open');
         seen(c);
