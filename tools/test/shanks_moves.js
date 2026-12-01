@@ -4,7 +4,7 @@
 //   PW_MOD=... PLAYWRIGHT_BROWSERS_PATH=... node tools/test/shanks_moves.js http://127.0.0.1:8766/three_p.html <outdir>
 const { chromium } = require(process.env.PW_MOD);
 const fs = require('fs');
-const [url, out] = process.argv.slice(2);
+const [url, out, fid = '香克斯'] = process.argv.slice(2);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   fs.mkdirSync(out, { recursive: true });
@@ -13,7 +13,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.goto(url);
   const call = (f, ...a) => page.evaluate(([f, a]) => { try { return P[f](...a); } catch (e) { return 'ERR ' + e; } }, [f, a]);
   let ok = false;
-  for (let i = 0; i < 60 && ok !== true; i++) { await sleep(500); ok = await call('bvn3P', '香克斯', '一护', '卡卡西'); }
+  for (let i = 0; i < 60 && ok !== true; i++) { await sleep(500); ok = await call('bvn3P', fid, '一护', '卡卡西'); }
   await page.mouse.click(450, 300);
   for (let i = 0; i < 60; i++) { await sleep(500); if (/^true,false,false/.test(await call('bvn3PState'))) break; }
   await call('bvn3PSetQl', 1, 300);

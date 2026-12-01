@@ -11,7 +11,7 @@ Moves (user spec 2026-11-02; Mihawk = thin fast violet blade, Shanks = heavy bla
   W+J    冲天斩: rising crescent (砍技1 frames) while dashing diagonally up-forward; launches; then falls.
   S+J    冲斩 on the ground: short dash + slash (砍技2/21 frames without Kenpachi's teleport);
          空斩 in the air: a black-red slash flying diagonally down that bursts where it meets the floor.
-  U      霸斩: slow Haki-charged heavy slash (必杀 wind-up + swing, no wave) that breaks guard (zl > 10).
+  U      霸斩: slow Haki-charged heavy slash (必杀 wind-up + swing, no wave); blockable (no guard break).
   W+U    飞斩: rising slash that fires a black-red blade diagonally up (fx wu_launch / wu_slash).
   S+U    霸王色: he stands, then plants himself facing front, coat blown out (超必杀1 burst pose, user 2026-11-02:
          "기를 내뿜는 모션", not 招3's leg-up pose) while the Conqueror's Haki dome (fx haki_ring) hits all around.
@@ -176,7 +176,7 @@ AIR_SJ_EDIT = ('         if(bishaAir())\n         {\n            _parent.gotoAnd
                '      if(step == 1 || step == 4)\n      {\n         js -= 1;')
 
 
-# --- U 霸斩: slow Haki-charged heavy slash that breaks guard ---------------------------------------------------------
+# --- U 霸斩: slow Haki-charged heavy slash (blockable) -------------------------------------------------------------------
 def heavy_slash():
     n = 50  # 必杀 wind-up 532-555 (1-24), swing 556-562 (25-31; box 558-562), recovery 574-592 (32-50)
     s = new_scripts(n)
@@ -274,7 +274,7 @@ SPEC = Spec(
          'kj21': (70, 6, 20, 3, 600, '被打'),    # W+J: launch
          'kj1': (70, 6, 3, 7, 500, '被打'),      # S+J ground dash slash
          'kj13': (60, 6, -8, 4, 400, '被打'),    # S+J air blade (knocks down)
-         'zh1': (130, 16, 4, 24, 0, '击飞'),     # U: zl > 10 breaks guard
+         'zh1': (130, 9, 4, 24, 0, '击飞'),      # U: zl <= 10, no guard break (user 2026-12-01)
          'zh2': (60, 9, 6, 10, 0, '击飞'),       # S+U body burst
          'zh21': (110, 9, 10, 18, 0, '击飞'),    # S+U dome
          'zh3': (60, 6, 8, 4, 300, '被打'),      # W+U crescent at the blade

@@ -6,7 +6,7 @@ Every character bitmap of Kenpachi (game/fighter/jianba.swf) keeps its timing, h
 its picture becomes the MUGEN frame listed in MAP, drawn at 2x with the MUGEN axis (feet) on the bitmap's feet origin
 (model/anchors.json). Combined bitmaps keep their slash trail (model/trails). Canvas growth -> sprites_pad.json.
 
-  python3 -I work/shanks/mugen/sff.py <Shanks.sff> work/shanks/mugen_png <Shanks01.act>   (once: PNGs + axes.json)
+  python3 -I tools/mugen_sff.py <Shanks.sff> work/shanks/mugen_png <Shanks01.act>   (once: PNGs + axes.json)
   tools/venv/bin/python work/shanks/mugen/build.py [--ids 6,139] [--out DIR] [--sheet board.png]
 """
 import json

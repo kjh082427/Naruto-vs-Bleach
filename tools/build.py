@@ -250,12 +250,14 @@ BLEACH_ORDER = ['一护', '一护万解', '一护2', '露其雅', '露其雅始�
                 '小乌', '银', '剑八', '一角', '涅茧利', '蓝染', '剑心']
 NARUTO_ORDER = ['鸣人', '鸣人九尾', '仙鸣', '佐助', '佐助咒怨', '佐助须佐', '樱', '卡卡西', '小李', '宁次', '手鞠', '我爱罗',
                 '鼬', '大蛇丸', '自来也', '佩恩', '小南', '带土', '迪达拉', '重吾', '香磷', '奇拉比']
-GRID_COLS, GRID_ROWS, SLOT_SCALE = 12, 5, 0.8
-GRID_X0, GRID_Y0, GRID_DX, GRID_DY = -40.1, 54.85, 44.0, 44.0  # sprite 1477 local px (= screen - (76.6, 90.15))
+GRID_COLS, GRID_ROWS, SLOT_SCALE = 13, 5, 0.8  # 13 columns since the five MUGEN fighters (2026-12-01)
+GRID_X0, GRID_Y0, GRID_DX, GRID_DY = -43.1, 54.85, 41.5, 44.0  # sprite 1477 local px (= screen - (76.6, 90.15))
 OP_MUSIC = ['onepiece.mp3', 'onepiece2.mp3', 'onepiece3.mp3']
 # custom fighters made from a reskinned base fighter: (work/<name>/ dir and builder tools/<name>.py, extra registry
 # fields). Each joins the build once work/<name>/fighter.json and tools/<name>.py both exist.
-CUSTOM_FIGHTERS = [('mihawk', {'WKframe': 2}), ('shanks', {})]
+CUSTOM_FIGHTERS = [('mihawk', {'WKframe': 2}), ('shanks', {}),
+                   # MUGEN-sprite fighters (tools/mugen_fighter.py): join once tools/<name>.py + fighter.json exist
+                   ('akainu', {}), ('aokiji', {}), ('kizaru', {}), ('marco', {}), ('kurohige', {})]
 
 
 def op_roster():

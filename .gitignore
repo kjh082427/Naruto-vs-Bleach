@@ -32,3 +32,6 @@ work/build/last_build.log
 # raw REA capture bundles (one is 160 MB); the screenshots next to them are kept
 work/shots/evidence_*.json
 work/shanks/mugen_png/
+work/*/mugen_png/
+work/*/sheets/
+work/*/fighter.xml

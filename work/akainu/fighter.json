@@ -1,0 +1,16 @@
+{
+  "_doc": "Akainu registry. Base: Chad (game/fighter/chad.swf, form 607). Sprites/UI: MUGEN Akainu by Team One Piece OS.",
+  "id": "赤犬",
+  "swf": "akainu.swf",
+  "name": "아카이누",
+  "fz": "魂",
+  "vs": ["艾斯", "路飞2"],
+  "music": "onepiece3.mp3",
+  "faces": {"赤犬1": "face1"},
+  "says": [
+    "해적이라는 악은 반드시 근절한다.",
+    "철저한 정의만이 세상을 지킨다.",
+    "마그마의 힘을 똑똑히 봐라.",
+    "도망칠 곳 따윈 없다."
+  ]
+}
