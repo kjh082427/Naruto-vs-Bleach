@@ -61,7 +61,7 @@ const L = s => console.log(((Date.now() - t0) / 1000).toFixed(1) + ' ' + s);
   await g2.screenshot({ path: out + '/guest2_video.png' });
   if (process.env.ABORT) {  // guest #1 leaves mid-match: the host aborts the match (bvn3PAbort) and the room waits
     await guests[0].close();
-    for (let i = 0; i < 30; i++) { await sleep(500); if (i % 6 === 5) L('host game after g1 left: ' + await st(host)); }
+    for (let i = 0; i < 60; i++) { await sleep(500); if (i % 12 === 11) L("host game after g1 left: " + await st(host)); }  // 30 s: a closed tab is noticed after SILENT_MS (20 s)
     for (const [n, pg] of [['host', host], ['g2', g2]]) {
       L(n + ': ' + await pg.evaluate(() => JSON.stringify({ phase: window.__rp.phase, n: window.__rp.n })) + ' | ' + await pg.textContent('#tr-status'));
     }
