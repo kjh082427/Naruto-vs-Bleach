@@ -1,0 +1,16 @@
+{
+  "_doc": "Marco registry. Base: Rock Lee (game/fighter/lee.swf, form 518). Sprites/UI: MUGEN Marco by Team One Piece OS.",
+  "id": "马尔科",
+  "swf": "marco.swf",
+  "name": "마르코",
+  "fz": "魂",
+  "vs": ["艾斯", "黑胡子"],
+  "music": "onepiece2.mp3",
+  "faces": {"马尔科1": "face1", "马尔科2": "face2"},
+  "says": [
+    "흰 수염 해적단 1번대 대장, 마르코다.",
+    "불사조의 푸른 불꽃은 꺼지지 않는다.",
+    "아버지의 이름에 먹칠할 순 없지.",
+    "이 정도 상처는 금방 아물어."
+  ]
+}
