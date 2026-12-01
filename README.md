@@ -131,3 +131,12 @@ GitHub Pages가 `play-game` 브랜치 루트를 서비스하므로 1~2분 뒤 �
 ## 저작권
 
 개인 학습·모딩 목적의 팬 프로젝트입니다. 게임 원작은 5DPlay/4399, 원피스 캐릭터 SWF는 *원피스 vs 페어리테일 1.1* 제작자, 캐릭터와 작품의 권리는 각 원작자(BLEACH, NARUTO, ONE PIECE)에게 있습니다. 폰트는 SIL Open Font License(나눔고딕, Gothic A1, Hahmlet)를 따릅니다.
+
+## 샹크스 도트 출처
+
+샹크스 캐릭터 도트는 Team One Piece OS의 MUGEN 게임 "One Piece Fighting Adventure"(v1.33.07)에 들어 있는 Shanks에서 가져왔습니다. 도트 작가는 Intoxicados와 Wenchu입니다. 제작팀은 자료를 오픈소스로 공개하며 출처 표기를 부탁하고 있습니다. 고맙습니다, Team One Piece OS.
+https://teamonepieceos.wordpress.com/
+
+- 추출: `python3 -I work/shanks/mugen/sff.py <Shanks.sff> work/shanks/mugen_png <Shanks01.act>` (`mugen_png`는 저장소에 넣지 않음)
+- 켄파치 프레임 → 샹크스 도트 대응표와 합성: `work/shanks/mugen/build.py` (결과는 `work/shanks/sprites/`)
+- 레퍼런스(기술표 캡처): `refs/Shanks/teamonepieceos/`
