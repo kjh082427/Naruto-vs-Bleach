@@ -1,0 +1,16 @@
+{
+  "_doc": "Blackbeard registry. Base: Pain (game/fighter/pain.swf, form 573). Sprites/UI: MUGEN Kurohige by Team One Piece OS.",
+  "id": "黑胡子",
+  "swf": "kurohige.swf",
+  "name": "검은 수염",
+  "fz": "魂",
+  "vs": ["马尔科", "路飞2"],
+  "music": "onepiece.mp3",
+  "faces": {"黑胡子1": "face1", "黑胡子2": "face2"},
+  "says": [
+    "제하하하! 꿈은 끝나지 않는다고!",
+    "제하하하! 어둠은 모든 걸 삼킨다!",
+    "이 세상의 정점은 내가 차지한다!",
+    "제하하하! 운이 나빴구먼!"
+  ]
+}
