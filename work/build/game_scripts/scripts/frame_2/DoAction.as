@@ -506,6 +506,7 @@ _root.mp3Init = function()
          return undefined;
       }
       _root.mp3InstallChecks();
+      _root.mp3HpGuard();
       if(!_root.mp3Done)
       {
          _root.mp3Retarget(false);
@@ -517,6 +518,61 @@ _root.mp3Init = function()
          _root.mp3Leave();
       }
    };
+};
+// hp can turn NaN (a hit whose power is undefined: hp -= undefined), and a NaN hp never reaches <= 0, so that
+// fighter could not die and its bar showed nonsense (2026-12-05 report). Put back the last valid hp and remember
+// the first case for the test hook (bvn3PState "nan:").
+_root.mp3HpOk = [];
+_root.mp3HpGuard = function()
+{
+   for(var i = 1; i <= 3; i++)
+   {
+      var m = _root.game["p" + i].mc;
+      if(m == undefined)
+      {
+         continue;
+      }
+      if(m.mp3w != m)  // catch the write itself: refuse a NaN and note who was doing what
+      {
+         m.mp3w = m;
+         m.watch("hp",function(k, ov, nv)
+         {
+            if(typeof nv == "number" && isNaN(nv))
+            {
+               if(_root.mp3NaN == undefined)
+               {
+                  var w = [];
+                  for(var j = 1; j <= 3; j++)
+                  {
+                     var q = _root.game["p" + j];
+                     w.push("p" + j + ":" + q.mc._currentframe + "/" + q._currentframe + "/pn" + q.mc.pn + "/hp" + Math.round(q.mc.hp));
+                  }
+                  _root.mp3NaN = "write " + this._parent._name + " old " + ov + " new " + nv + " | " + w.join(" ");
+               }
+               return isNaN(ov) ? 0 : ov;
+            }
+            return nv;
+         });
+      }
+      if(typeof m.hp != "number")  // not set yet (intro): leave it alone
+      {
+         continue;
+      }
+      if(isNaN(m.hp))
+      {
+         if(_root.mp3NaN == undefined)
+         {
+            var a = _root.game["p" + m.pn];
+            _root.mp3NaN = ["p" + i,"f" + m._currentframe,"jhp" + m.jhp,"by p" + m.pn,a == undefined ? "-" : "f" + a.mc._currentframe,
+               "form" + a._currentframe].join(" ");
+         }
+         m.hp = _root.mp3HpOk[i] != undefined ? _root.mp3HpOk[i] : 0;
+      }
+      else
+      {
+         _root.mp3HpOk[i] = m.hp;
+      }
+   }
 };
 // child of clip c that has property k (the HUD clips we need are unnamed instances)
 _root.mp3Child = function(c, k)
@@ -566,6 +622,9 @@ _root.mp3Hud = function()
    bar.bar._xscale = bar.bar2._xscale = 100;
    bar.kk.gotoAndStop(1);
    h.swapDepths(top.getNextHighestDepth());  // face over its bar, like p1head over p1xt
+   // the group's own bar script (sprite 1814) returns as soon as p1 or p2 is at 0 hp (in 1 vs 1 the round is over
+   // then): in 3P the match goes on, so the bars of the others froze (2026-12-05 report). mp3HudUpdate drives all three.
+   top.onEnterFrame = undefined;
    // round timer (sprite 1813) small under the middle of the bars; the 3P driver counts it (mp3Tick)
    var timer = _root.mp3Child(top,"time");
    if(timer != undefined)
@@ -661,7 +720,6 @@ _root.mp3Tick = function()
 };
 _root.mp3HudUpdate = function()
 {
-   var m = _root.game.p3.mc;
    var top = _root.mp3Child(_root.xuetiao,"p3xt");
    var q = _root.xuetiao.p3qi;
    if(q != undefined && _root.mp3Q1 != undefined)
@@ -672,27 +730,41 @@ _root.mp3HudUpdate = function()
       var qb = q.getBounds(_root.xuetiao);
       q._x += 300 - (qb.xMin + qb.xMax) / 2;
    }
-   if(m == undefined || top == undefined)
+   if(top == undefined)
    {
       return undefined;
    }
-   var bar = top.p3xt;
-   var hp = Math.max(0,m.hp / _root.maxhp * 100);
-   bar.bar._xscale = hp;
-   if(m.hits == 0)
+   // every bar from its own fighter (the 1814 group script is off, see mp3Hud): bar = hp, bar2 (the red trail)
+   // catches up once that fighter's combo ends, low-hp flash and qi bonus as in the original
+   for(var i = 1; i <= 3; i++)
    {
-      if(bar.bar2._xscale > hp)
+      var m = _root.game["p" + i].mc;
+      var bar = top["p" + i + "xt"];
+      if(m == undefined || bar == undefined)
       {
-         bar.bar2._xscale -= _root.maxhp / 500;
+         continue;
       }
-      else
+      var hp = Math.max(0,m.hp / _root.maxhp * 100);
+      bar.bar._xscale = hp;
+      if(m.hits == 0 || hp <= 0)
       {
-         bar.bar2._xscale = hp;
+         if(bar.bar2._xscale > hp)
+         {
+            bar.bar2._xscale = Math.max(hp,bar.bar2._xscale - _root.maxhp / 500);
+         }
+         else
+         {
+            bar.bar2._xscale = hp;
+         }
       }
-   }
-   if(hp < 20 && hp > 0)
-   {
-      bar.kk.gotoAndStop(2);
+      if(hp < 20 && hp > 0)
+      {
+         bar.kk.gotoAndStop(2);
+         if(!_root.mp3Done && _root.zhanting == false)
+         {
+            m.ql += 0.2;
+         }
+      }
    }
 };
 // VS loading screen (sprite 1989 frame 11): a third banner (copy of the 1P one) in the band between the 1P and 2P
@@ -731,6 +803,7 @@ _root.mp3Cleanup = function()
 {
    _root.mp3on = false;
    _root.mp3Done = false;
+   _root.mp3HpOk = [];
    _root.mp3Swap(false);
    _root.mp3Drv.removeMovieClip();
 };
@@ -858,6 +931,7 @@ _root.mp3Begin = function()
    _root.mp3SelClear();
    _root.gametime = _root.maxtime;
    _root.mp3Done = false;
+   _root.mp3HpOk = [];
    _root.mp3on = true;
 };
 // camera (sprite 1991 onEnterFrame calls this in 3P mode): all living fighters in view, or the focused one
@@ -978,6 +1052,7 @@ flash.external.ExternalInterface.addCallback("bvn3P",null,function(c1, c2, c3)
    _root.curStage = maps[Math.floor(Math.random() * maps.length)];
    _root.gametime = _root.maxtime;
    _root.mp3Done = false;
+   _root.mp3HpOk = [];
    _root.mp3on = true;
    _root.gotoAndStop("游戏场景");
    return true;
@@ -998,6 +1073,14 @@ flash.external.ExternalInterface.addCallback("bvn3PState",null,function()
       var f = _root.game["p" + i + "fz"];
       fz.push(f == undefined ? "-" : f._currentframe + (f.attacking ? "a" : ""));
    }
+   var top = _root.mp3Child(_root.xuetiao,"p3xt");
+   var bars = [];
+   for(i = 1; i <= 3; i++)
+   {
+      var xb = top["p" + i + "xt"];
+      bars.push(xb == undefined ? "-" : Math.round(xb.bar._xscale) + "/" + Math.round(xb.bar2._xscale));
+   }
+   s += "|bars:" + bars.join(",") + "|nan:" + _root.mp3NaN;
    var b = _root.p3bst;
    var b1 = _root.p1bst;
    return s + "|fz:" + fz.join(",") + "|bst:" + (b == undefined ? "-" : [b._visible,Math.round(b._x),Math.round(b._y),b._xscale].join(","))
