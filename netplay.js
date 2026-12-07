@@ -90,6 +90,7 @@
 
   // peer: our PeerJS peer. Host: guests = [{c, ok, calls, slot}], slot = the P number whose keys the guest types (2, or 2/3).
   // Guest: conn = the data channel to the host, calls = its incoming media calls.
+  let shot = null;  // host: the shared screen capture {canvas, stream}
   let peer = null, conn = null, guests = [], calls = [], pingTimer = 0, vsTimer = 0, t3Timer = 0, role = null;
   let mode3 = false, mySlot = 1, s3 = null;  // this page is in a 3P room; which P I am; {phase, present, ...} from the host
   const live = () => guests.filter(g => g.ok);
@@ -111,7 +112,9 @@
   // pings every open data channel (host: all guests, guest: the host). A side that has heard nothing for
   // SILENT_MS (a closed tab without pagehide, a frozen browser, lost network) is closed, so its 'close' handler
   // runs: the host frees the slot (3P: aborts the match), the guest shows the disconnect.
-  const SILENT_MS = 8000;
+  // 20 s: with two guests the host encodes two streams while the game loads fighters; a busy host answered pings
+  // late and 8 s dropped live players (3P test, 2026-12-02)
+  const SILENT_MS = 20000;
   const OPEN_MS = 15000;  // a data connection not open by then never will be
   const seen = c => { c._seen = performance.now(); };
   function startPing() {
@@ -136,6 +139,7 @@
   // object is no longer current (else e.g. the host's 'disconnected' handler re-registers a room being closed).
   function reset() {
     reset3();
+    if (shot) { for (const t of shot.stream.getTracks()) t.stop(); shot = null; }
     clearInterval(pingTimer);
     clearInterval(vsTimer);
     hangUp(calls);
@@ -170,7 +174,7 @@
       const prm = s.getParameters();
       if (!prm.encodings || !prm.encodings.length) continue;
       const w = s.track.getSettings().width || 900;
-      prm.encodings[0].maxBitrate = 3000000;
+      prm.encodings[0].maxBitrate = mode3 ? 1500000 : 3000000;  // 3P: two streams share the host's upload
       prm.encodings[0].maxFramerate = 30;
       if (w > 960) prm.encodings[0].scaleResolutionDownBy = w / 900;  // hi-DPI canvas: send ~900 px wide
       prm.degradationPreference = 'maintain-framerate';               // drop resolution, not frames
@@ -181,9 +185,13 @@
     const p = BVN.player(), guestId = g.c.peer;
     const canvas = p && p.shadowRoot && p.shadowRoot.querySelector('canvas');
     if (!canvas || !canvas.captureStream) { say('게임 화면을 찾지 못했어요. 게임이 뜬 뒤 다시 시도해 주세요.', true); return; }
-    const screen = canvas.captureStream(30);  // the game runs at 30 fps
-    const v = screen.getVideoTracks()[0];
-    if (v && 'contentHint' in v) v.contentHint = 'motion';
+    // one capture for every guest (a second captureStream doubles the host's capture work)
+    if (!shot || shot.canvas !== canvas || !shot.stream.getVideoTracks().some(t => t.readyState === 'live')) {
+      shot = {canvas, stream: canvas.captureStream(30)};  // the game runs at 30 fps
+      const v = shot.stream.getVideoTracks()[0];
+      if (v && 'contentHint' in v) v.contentHint = 'motion';
+    }
+    const screen = shot.stream;
     const vc = peer.call(guestId, screen, {metadata: {kind: 'video'}});
     g.calls.push(vc);
     const pc = window.__rp.pc = vc.peerConnection;
@@ -509,7 +517,7 @@
         let tries = 0;
         const wait = setInterval(() => {  // no picture yet: ask the host to call again, then explain
           if (conn !== c || video) return clearInterval(wait);
-          if (++tries <= 3) c.send({need: 1});
+          if (++tries >= 2 && tries <= 4) c.send({need: 1});  // first wait 16 s: a slow ICE check is not a lost call
           const why = '방장 화면이 아직 안 와요. 방장이 게임 탭을 앞에 띄워 두었는지, 같은 PC의 다른 탭이 아닌지 확인해 주세요. 계속 안 되면 나가기 후 새 방으로 다시 시도하세요.';
           say(why, true);
           if (!BVN.player()) cover(code, why);
